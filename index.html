@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>找到你的动机代码 | 动力审计</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f9fafb; color: #111827; }
+        .gradient-text { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .card { background: white; border-radius: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); transition: all 0.3s ease; }
+        .btn-primary { background: #111827; color: white; padding: 0.75rem 1.5rem; border-radius: 9999px; font-weight: 600; transition: all 0.2s; }
+        .btn-primary:hover { background: #374151; transform: translateY(-1px); }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body x-data="app()">
+    <div class="max-w-md mx-auto min-h-screen flex flex-col p-6">
+        
+        <!-- Step 1: Splash -->
+        <div x-show="step === 'splash'" x-cloak class="flex-1 flex flex-col justify-center items-center text-center space-y-8">
+            <div class="space-y-4">
+                <h1 class="text-4xl font-extrabold tracking-tight">你的动力是<br><span class="gradient-text">“借来”的吗？</span></h1>
+                <p class="text-gray-500 leading-relaxed">有些东西你以为你想要，其实只是在模仿别人。用 3 个故事，找回你的原生爽感。</p>
+            </div>
+            <button @click="step = 'input'" class="btn-primary w-full py-4 text-lg">开始动力审计</button>
+        </div>
+
+        <!-- Step 2: Input Stories -->
+        <div x-show="step === 'input'" x-cloak class="flex-1 space-y-8 animate-fade-in">
+            <div class="space-y-2">
+                <h2 class="text-2xl font-bold">回顾你的“高光时刻”</h2>
+                <p class="text-sm text-gray-500">讲讲那些让你觉得“我太牛了”或“这辈子值了”的瞬间。</p>
+            </div>
+            <div class="space-y-6">
+                <template x-for="(story, i) in stories" :key="i">
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-gray-400" x-text="'故事 ' + (i+1)"></label>
+                        <textarea x-model="stories[i]" class="w-full card p-4 focus:ring-2 focus:ring-indigo-500 outline-none h-24 text-sm" placeholder="那一刻，你具体做了什么？哪一秒最爽？"></textarea>
+                    </div>
+                </template>
+            </div>
+            <button @click="analyze()" :disabled="!isReady" class="btn-primary w-full py-4 disabled:opacity-50">立即解析底层代码</button>
+        </div>
+
+        <!-- Step 3: Loading -->
+        <div x-show="step === 'loading'" x-cloak class="flex-1 flex flex-col justify-center items-center space-y-6">
+            <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+            <div class="text-center">
+                <p class="font-semibold" x-text="loadingText"></p>
+                <p class="text-xs text-gray-400 mt-2">正在剥离“模仿欲望”的干扰层...</p>
+            </div>
+        </div>
+
+        <!-- Step 4: Result -->
+        <div x-show="step === 'result'" x-cloak class="flex-1 space-y-8 pb-12">
+            <div class="text-center space-y-2">
+                <h2 class="text-2xl font-bold">你的动力代码报告</h2>
+                <p class="text-sm text-gray-500">看穿了模仿，才懂什么是自由。</p>
+            </div>
+
+            <!-- Radar Chart -->
+            <div class="card p-6 aspect-square flex items-center justify-center">
+                <canvas id="radarChart"></canvas>
+            </div>
+
+            <!-- Top 3 Codes -->
+            <div class="space-y-4">
+                <h3 class="text-sm font-semibold uppercase tracking-widest text-gray-400">你的原生光芒 (Core Code)</h3>
+                <template x-for="code in result.codes">
+                    <div class="card p-5 border-l-4 border-indigo-500">
+                        <div class="flex justify-between items-start">
+                            <h4 class="font-bold text-lg" x-text="code.name"></h4>
+                            <span class="text-xs px-2 py-1 bg-indigo-50 text-indigo-600 rounded-full font-semibold" x-text="code.family"></span>
+                        </div>
+                        <p class="text-sm text-gray-600 mt-2" x-text="code.desc"></p>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Mimetic Warning -->
+            <div class="card p-5 bg-amber-50 border border-amber-200">
+                <h4 class="font-bold text-amber-800 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                    防模仿警示
+                </h4>
+                <p class="text-sm text-amber-700 mt-2">当你在追求“赢得认可”或“卓越”时，请停下来问问自己：这是你的原生爽感，还是对他人的拙劣模仿？</p>
+            </div>
+
+            <button class="btn-primary w-full py-4 bg-indigo-600">生成分享海报</button>
+            <p class="text-center text-xs text-gray-400">© 2026 YRC - 找到你的动机代码</p>
+        </div>
+
+    </div>
+
+    <script>
+        function app() {
+            return {
+                step: 'splash',
+                stories: ['', '', ''],
+                loadingText: '正在解析...',
+                result: {
+                    codes: [
+                        { name: '领悟与表达', family: '学习者', desc: '想通了！然后讲给全世界听。' },
+                        { name: '造物主模式', family: '先驱者', desc: '看到一粒种子长成大树的极致满足。' },
+                        { name: '使其运转', family: '优化者', desc: '把天马行空的理论，变成能跑起来的机器。' }
+                    ]
+                },
+                get isReady() {
+                    return this.stories.every(s => s.length > 5);
+                },
+                analyze() {
+                    this.step = 'loading';
+                    const phrases = ['正在构建逻辑画像...', '正在匹配 27 个动机主题...', '正在执行吉拉尔悖论审计...'];
+                    let i = 0;
+                    const timer = setInterval(() => {
+                        this.loadingText = phrases[i++];
+                        if (i >= phrases.length) {
+                            clearInterval(timer);
+                            this.showResult();
+                        }
+                    }, 1000);
+                },
+                showResult() {
+                    this.step = 'result';
+                    this.$nextTick(() => {
+                        const ctx = document.getElementById('radarChart').getContext('2d');
+                        new Chart(ctx, {
+                            type: 'radar',
+                            data: {
+                                labels: ['造物主', '突围者', '共振者', '学习者', '优化者', '核心贡献'],
+                                datasets: [{
+                                    label: '动力分布',
+                                    data: [85, 60, 40, 95, 75, 30],
+                                    fill: true,
+                                    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                                    borderColor: 'rgb(99, 102, 241)',
+                                    pointBackgroundColor: 'rgb(99, 102, 241)',
+                                    pointBorderColor: '#fff',
+                                    pointHoverBackgroundColor: '#fff',
+                                    pointHoverBorderColor: 'rgb(99, 102, 241)'
+                                }]
+                            },
+                            options: {
+                                elements: { line: { borderWidth: 3 } },
+                                scales: { r: { angleLines: { display: false }, suggestMin: 0, suggestMax: 100, ticks: { display: false } } }
+                            }
+                        });
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>
